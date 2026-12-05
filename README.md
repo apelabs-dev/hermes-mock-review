@@ -7,7 +7,7 @@ inline mocks at desktop, tablet and phone widths, in light and dark, and wear a 
 
 With viewer access you can also export a round as PNG, PDF, HTML or Markdown, with or without its comments.
 
-<img src="docs/img/showcase.jpg" alt="mock-review: a Discord thread next to a review board showing a Cash Flow decision" width="100%">
+<img src="docs/img/showcase.jpg" alt="mock-review: four review boards that each look like their own app: Inkwell (long scroll), Sky Forge (pan and zoom canvas), Petal &amp; Paw (page) and Ledgerline (decision rows)" width="100%">
 
 ## Plan boards and Build
 
