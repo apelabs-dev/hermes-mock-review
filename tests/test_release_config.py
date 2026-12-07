@@ -120,8 +120,8 @@ def test_workflow_pins_the_action_to_a_commit_and_runs_on_main():
     workflow = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))
     trigger = workflow.get("on") or workflow.get(True)  # PyYAML reads an unquoted `on` as a boolean
     assert trigger["push"]["branches"] == ["main"]
-    permissions = {k: v for k, v in workflow["permissions"].items() if k != "id-token"}
-    assert permissions == {"contents": "write", "pull-requests": "write"}
+    # The built-in token gets no grants; every write goes through the GitHub App token.
+    assert workflow["permissions"] == {}
     text = WORKFLOW.read_text(encoding="utf-8")
     uses = re.findall(r"uses:\s*(\S+)@(\S+)", text)
     # The release PR is opened with a short-lived GitHub App token so its CI starts without a manual approval.
@@ -129,8 +129,16 @@ def test_workflow_pins_the_action_to_a_commit_and_runs_on_main():
     for _action, ref in uses:
         assert FULL_SHA.fullmatch(ref), "actions are pinned to a full commit sha, not a tag: {}".format(ref)
         assert re.search(r"@{}\s+#\s+v\d+\.\d+\.\d+".format(re.escape(ref)), text), "say which release the sha is"
-    steps = workflow["jobs"]["release-please"]["steps"]
+    job = workflow["jobs"]["release-please"]
+    # The App private key is read only from the main-only release environment.
+    assert job["environment"] == "release"
+    steps = job["steps"]
     assert steps[0]["id"] == "app-token"
+    mint = steps[0]["with"]
+    assert mint["client-id"] == "${{ vars.RELEASE_APP_CLIENT_ID }}" and "app-id" not in mint
+    assert mint["private-key"] == "${{ secrets.RELEASE_APP_PRIVATE_KEY }}"
+    assert {k: v for k, v in mint.items() if k.startswith("permission-")} == {
+        "permission-contents": "write", "permission-pull-requests": "write", "permission-issues": "write"}
     inputs = steps[1]["with"]
     assert inputs["token"] == "${{ steps.app-token.outputs.token }}"
     assert (ROOT / inputs["config-file"]).is_file()

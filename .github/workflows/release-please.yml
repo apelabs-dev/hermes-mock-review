@@ -4,16 +4,17 @@ name: Release Please
 # bumps plugin.yaml, mockreview/__init__.py, .release-please-manifest.json and CHANGELOG.md together; merging that
 # PR tags vX.Y.Z and publishes the GitHub release. The pin to NousResearch/hermes-agent's catalog stays manual.
 #
-# One repository setting is required once: Settings > Actions > General > Workflow permissions must allow
-# "Allow GitHub Actions to create and approve pull requests", so the action's own pull requests can be opened.
+# The release PR is opened with a short-lived token from a GitHub App installed on this repository with Contents,
+# Pull requests and Issues write, so its CI starts without a manual approval. The App's Client ID is the repository
+# variable RELEASE_APP_CLIENT_ID; its private key is a secret of the `release` environment only, which deploys from
+# main alone. After changing this setup, check that the next release PR starts CI without a manual approval.
 
 on:
   push:
     branches: [main]
 
-permissions:
-  contents: write
-  pull-requests: write
+# The built-in token gets nothing: every write goes through the GitHub App installation token below.
+permissions: {}
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -24,12 +25,13 @@ jobs:
     name: release please
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: release
     steps:
       - name: Mint release app token
         id: app-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
+          client-id: ${{ vars.RELEASE_APP_CLIENT_ID }}
           private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
