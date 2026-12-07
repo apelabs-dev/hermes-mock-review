@@ -359,8 +359,10 @@ Every push opens or updates one release pull request; merging it bumps the versi
   when they disagree.
 - After a release the catalog pin stays manual: a pull request against `NousResearch/hermes-agent` that points its
   catalog at the new tag.
-- The action needs one repository setting, once: Settings > Actions > General > Workflow permissions, "Allow GitHub
-  Actions to create and approve pull requests".
+- The release PR is opened with a short-lived GitHub App token, so its CI starts without a manual approval. The App
+  needs Contents, Pull requests and Issues write on this repository. Its Client ID is the repository variable
+  `RELEASE_APP_CLIENT_ID`, and its private key is a secret of the `release` environment only, limited to `main`. The
+  built-in workflow token gets no permissions.
 
 ## License
 
