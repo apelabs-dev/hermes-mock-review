@@ -124,13 +124,15 @@ def test_workflow_pins_the_action_to_a_commit_and_runs_on_main():
     assert permissions == {"contents": "write", "pull-requests": "write"}
     text = WORKFLOW.read_text(encoding="utf-8")
     uses = re.findall(r"uses:\s*(\S+)@(\S+)", text)
-    assert len(uses) == 1
-    action, ref = uses[0]
-    assert action == "googleapis/release-please-action"
-    assert FULL_SHA.fullmatch(ref), "actions are pinned to a full commit sha, not a tag: {}".format(ref)
-    assert re.search(r"@{}\s+#\s+v\d+\.\d+\.\d+".format(re.escape(ref)), text), "say which release the sha is"
+    # The release PR is opened with a short-lived GitHub App token so its CI starts without a manual approval.
+    assert [action for action, _ in uses] == ["actions/create-github-app-token", "googleapis/release-please-action"]
+    for _action, ref in uses:
+        assert FULL_SHA.fullmatch(ref), "actions are pinned to a full commit sha, not a tag: {}".format(ref)
+        assert re.search(r"@{}\s+#\s+v\d+\.\d+\.\d+".format(re.escape(ref)), text), "say which release the sha is"
     steps = workflow["jobs"]["release-please"]["steps"]
-    inputs = steps[0]["with"]
+    assert steps[0]["id"] == "app-token"
+    inputs = steps[1]["with"]
+    assert inputs["token"] == "${{ steps.app-token.outputs.token }}"
     assert (ROOT / inputs["config-file"]).is_file()
     assert (ROOT / inputs["manifest-file"]).is_file()
 
